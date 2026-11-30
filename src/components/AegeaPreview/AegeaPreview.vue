@@ -267,8 +267,8 @@ const menuIconSvgById = {
       </main>
 
       <footer class="footer">
-        © <span id="e2-blog-author">{{ aegeaDemoContent.footer.author }}</span
-        >, {{ aegeaDemoContent.footer.yearsRange }} ·
+        © <span id="e2-blog-author">{{ aegeaDemoContent.footer.author }}</span>,
+        {{ aegeaDemoContent.footer.yearsRange }} ·
         <a :href="`mailto:${aegeaDemoContent.footer.email}`">{{ aegeaDemoContent.footer.email }}</a> ·
         <a class="e2-rss-button" :href="aegeaDemoContent.footer.rssHref">{{ aegeaDemoContent.footer.rssText }}</a>
         <div class="engine">

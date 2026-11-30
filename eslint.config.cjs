@@ -12,13 +12,13 @@ module.exports = [
   {
     files: ['**/*.cjs'],
     languageOptions: {
+      sourceType: 'commonjs',
       globals: globals.node,
     },
   },
   {
     languageOptions: {
       ecmaVersion: 'latest',
-      sourceType: 'module',
       globals: globals.browser,
     },
     rules: {

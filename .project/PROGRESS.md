@@ -3,6 +3,13 @@
 Current working context for Selecta. Product behavior is defined in
 [`SPEC.md`](../SPEC.md); historical plans are not active instructions.
 
+## Lint tooling update (2026-12-01)
+
+Updated five dev dependencies to match dotfiles25 0.2.3. ESLint 10 resolves
+`.cjs` as CommonJS through a scoped override of the Vue preset. Verified module
+mode for `.js` and `.vue` and the Vue parser for `.vue`. ESLint, Stylelint and
+the repository-wide Prettier check passed after adjusting one footer line break.
+
 ## Status
 
 The audit remediation was merged as `8f5c722` in PR #8 (2026-10-19).
