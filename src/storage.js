@@ -1,3 +1,4 @@
+import { createRandomHistory, RANDOM_HISTORY_LIMIT } from './randomHistory.js';
 import { META_LOCK_KEYS, PALETTE_LOCK_KEYS, TYPOGRAPHY_LOCK_KEYS, LAYOUT_LOCK_KEYS } from './theme/fieldLocks.js';
 import { normalizeTypographyFontSources } from './theme/fonts.js';
 import { initialThemeState } from './theme/model.js';
@@ -52,6 +53,23 @@ function getCompatibleThemeState(themeState) {
   return compatibleThemeState;
 }
 
+function getCompatibleRandomHistory(history) {
+  if (
+    !Array.isArray(history?.entries) ||
+    !history.entries.length ||
+    history.entries.length > RANDOM_HISTORY_LIMIT ||
+    !Number.isInteger(history.index) ||
+    history.index < 0 ||
+    history.index >= history.entries.length
+  ) {
+    return createRandomHistory();
+  }
+
+  const entries = history.entries.map(getCompatibleThemeState);
+
+  return entries.includes(null) ? createRandomHistory() : { entries, index: history.index };
+}
+
 function isValidFieldLocks(fieldLocks) {
   if (!isPlainObject(fieldLocks)) {
     return false;
@@ -97,25 +115,30 @@ function getCompatibleSession(session) {
         themeState,
         fieldLocks: session.fieldLocks,
         uiState: session.uiState,
+        randomHistory: getCompatibleRandomHistory(session.randomHistory),
       }
     : null;
 }
 
-export function saveSession({ themeState, fieldLocks, uiState }) {
-  try {
-    localStorage.setItem(
-      SESSION_STORAGE_KEY,
-      JSON.stringify({
-        version: SESSION_STORAGE_VERSION,
-        themeState,
-        fieldLocks,
-        uiState,
-      })
-    );
-    return true;
-  } catch {
-    // localStorage can be unavailable or full; the app should keep working without persistence.
-    return false;
+export function saveSession({ themeState, fieldLocks, uiState, randomHistory }) {
+  const session = { version: SESSION_STORAGE_VERSION, themeState, fieldLocks, uiState, randomHistory };
+  let discardCount = 1;
+
+  while (true) {
+    try {
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+      return true;
+    } catch (error) {
+      // localStorage can be unavailable or full; the app should keep working without persistence.
+      if (error?.name !== 'QuotaExceededError' || !session.randomHistory?.entries.length) {
+        return false;
+      }
+
+      const { entries, index } = session.randomHistory;
+      const recent = entries.slice(discardCount);
+      session.randomHistory = { entries: recent, index: recent.length ? Math.max(0, index - discardCount) : -1 };
+      discardCount *= 2;
+    }
   }
 }
 

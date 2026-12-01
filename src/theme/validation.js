@@ -14,6 +14,8 @@ export function validateMetadata(meta) {
     errors.folderName = 'folderNameRequired';
   } else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(meta.folderName)) {
     errors.folderName = 'folderNameInvalid';
+  } else if (meta.folderName === meta.basedOn) {
+    errors.folderName = 'folderNameMatchesParent';
   }
 
   return errors;

@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "fflate": "^0.8.3",
+    "htmlparser2": "9.1.0",
     "hvab-blocks": "github:hvab/hvab-blocks#v0.4.0",
     "postcss": "^8.5.31",
     "reka-ui": "^2.11.0",

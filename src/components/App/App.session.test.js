@@ -427,3 +427,35 @@ test('Reset and leave lifecycle keep working when storage is unavailable', async
 
   assert.equal(app.state.themeState.meta.displayName, 'Without Storage');
 });
+
+test('revisiting a random theme preserves its custom folder when renaming it', () => {
+  const { state } = mountApp();
+  state.updateMetaField('folderName', 'custom-folder');
+  state.toggleFieldLock('meta', 'folderName', true);
+  state.randomizeTheme();
+  state.toggleFieldLock('meta', 'folderName', false);
+  state.randomizeTheme();
+  state.selectHistory(0);
+  state.updateMetaField('displayName', 'New name');
+  assert.equal(state.themeState.meta.folderName, 'custom-folder');
+});
+
+test('history navigation discards late URL import results and feedback', async () => {
+  for (const outcome of ['success', 'failure']) {
+    const { state } = mountApp();
+    state.randomizeTheme();
+    const delayed = Promise.withResolvers();
+    const completion = state.applyThemeImport(() => delayed.promise);
+    state.selectHistory(0);
+    if (outcome === 'success') {
+      delayed.resolve({ themeState: structuredClone(initialThemeState), source: 'https://example.org' });
+    } else {
+      delayed.reject(new Error('Failed read'));
+    }
+    await completion;
+    assert.deepEqual(state.themeState, state.randomHistory.entries[0]);
+    assert.equal(state.importSucceeded, false);
+    assert.equal(state.blogImportError, '');
+    assert.equal(state.blogImportPending, false);
+  }
+});

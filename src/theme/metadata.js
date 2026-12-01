@@ -3,7 +3,7 @@ export function normalizeFolderName(folderName) {
 }
 
 export function suggestFolderName(displayName) {
-  return displayName
+  const folderName = displayName
     .trim()
     .toLowerCase()
     .normalize('NFKD')
@@ -11,4 +11,6 @@ export function suggestFolderName(displayName) {
     .replaceAll("'", '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+
+  return folderName === 'plain' ? 'plain-child' : folderName;
 }

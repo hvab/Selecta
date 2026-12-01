@@ -105,6 +105,7 @@ function getPresetLabel(preset) {
           {{ t('actions.importTheme') }}
         </Button>
       </Field>
+      <slot name="blog-import" />
     </ControlGroup>
   </div>
 </template>

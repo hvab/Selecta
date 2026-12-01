@@ -109,8 +109,9 @@ export async function deserializeThemeSources(selectedFiles, folderName) {
     throw new Error('No supported theme settings found.');
   }
 
-  if (folderName !== undefined) {
-    themeState.meta.folderName = suggestFolderName(folderName) || initialThemeState.meta.folderName;
+  if (folderName !== undefined || themeState.meta.folderName === themeState.meta.basedOn) {
+    themeState.meta.folderName =
+      suggestFolderName(folderName ?? themeState.meta.folderName) || initialThemeState.meta.folderName;
   }
 
   themeState.meta.basedOn = 'plain';

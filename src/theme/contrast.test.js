@@ -46,6 +46,25 @@ test('warns when link and visited link use the same color', () => {
   assert.ok(warnings.some((warning) => warning.id === 'linkSameAsVisited'));
 });
 
+test('warns on both fields when a highlighted link is hard to read, without constraining Random', () => {
+  const palette = { ...initialThemeState.palette, markedTextBackground: '#0066cc' };
+  const warnings = getContrastWarningsByField(palette);
+
+  assert.deepEqual(warnings.link, ['linkOnMarkedBackground']);
+  assert.deepEqual(warnings.markedTextBackground, ['linkOnMarkedBackground']);
+  assert.equal(isPaletteContrastValid(palette), true);
+  assert.equal(getContrastWarningsByField(initialThemeState.palette).link, undefined);
+});
+
+test('checks a search result title against its highlight using the heading color', () => {
+  const palette = { ...initialThemeState.darkPalette, markedTextBackground: initialThemeState.darkPalette.headings };
+  const warnings = getContrastWarningsByField(palette);
+
+  assert.ok(warnings.headings.includes('headingOnMarkedBackground'));
+  assert.ok(warnings.markedTextBackground.includes('headingOnMarkedBackground'));
+  assert.equal(warnings.link?.includes('linkOnMarkedBackground') ?? false, false);
+});
+
 test('normalizes short hex before comparing colors', () => {
   const warnings = getContrastWarnings({
     ...initialThemeState.palette,

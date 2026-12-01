@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, watch
 import { useI18n } from 'vue-i18n';
 import ThemeControls from '../ThemeControls/ThemeControls.vue';
 import PresetSelector from '../PresetSelector/PresetSelector.vue';
+import BlogImport from './BlogImport.vue';
+import RandomHistory from '../RandomHistory/RandomHistory.vue';
 import AegeaPreview from '../AegeaPreview/AegeaPreview.vue';
 import Button from '../../ui/Button/Button.vue';
 import ActionMenu from '../../ui/ActionMenu/ActionMenu.vue';
@@ -11,6 +13,7 @@ import FeedbackTooltip from '../../ui/FeedbackTooltip/FeedbackTooltip.vue';
 import RadioGroup from '../../ui/RadioGroup/RadioGroup.vue';
 import Popover from '../../ui/Popover/Popover.vue';
 import { saveStoredLocale, setDocumentLocale } from '../../i18n/index.js';
+import { appendRandomHistory, createRandomHistory, matchesRandomHistoryEntry } from '../../randomHistory.js';
 import { clearSession, loadSession, saveSession } from '../../storage.js';
 import { normalizeFolderName, suggestFolderName } from '../../theme/metadata.js';
 import { initialThemeState } from '../../theme/model.js';
@@ -37,6 +40,8 @@ import { usePanelLayout } from '../../ui/usePanelLayout.js';
 
 const { locale, t } = useI18n();
 const themeState = reactive(structuredClone(initialThemeState));
+const randomHistory = ref(createRandomHistory());
+const matchesHistory = computed(() => matchesRandomHistoryEntry(randomHistory.value, themeState));
 const fieldLocks = reactive(createEmptyFieldLocks());
 const folderNameEdited = ref(false);
 const workspaceElement = ref(null);
@@ -56,8 +61,12 @@ const shareFeedbackOpen = ref(false);
 const shareFeedbackView = ref('');
 const shareMenuElement = ref(null);
 const importErrorKey = ref('');
+const blogImportPending = ref(false);
+const importSucceeded = ref(false);
+const blogImportError = ref('');
 const themeFilesInput = ref(null);
 const metadataErrors = computed(() => validateMetadata(themeState.meta));
+const firstInvalidField = computed(() => Object.keys(metadataErrors.value)[0]);
 const translatedMetadataErrors = computed(() => translateMessageMap(metadataErrors.value, 'validation'));
 const activePaletteSection = computed(() => (themeMode.value === 'dark' ? 'darkPalette' : 'palette'));
 const activePalette = computed(() => themeState[activePaletteSection.value]);
@@ -131,7 +140,8 @@ const sessionSaveDelay = 500;
 let sessionSaveTimeout = null;
 let lastSavedSessionSnapshot = null;
 let shareFeedbackTimeout = null;
-let themeImportRevision = 0;
+let importSuccessTimeout = null;
+let themeImportController = null;
 const themeUrlParam = 'theme';
 const fontSourceKeyByFamilyKey = {
   mainFontFamily: 'mainFontSource',
@@ -189,6 +199,7 @@ function getCurrentSession() {
     themeState,
     fieldLocks,
     uiState: getUiState(),
+    randomHistory: randomHistory.value,
   };
 }
 
@@ -204,6 +215,7 @@ function saveCurrentSession() {
 }
 
 function resetThemeState() {
+  randomHistory.value = createRandomHistory();
   applyThemeState(structuredClone(initialThemeState));
   clearAllFieldLocks(fieldLocks);
   folderNameEdited.value = false;
@@ -236,7 +248,12 @@ function clearStatusMessages() {
 }
 
 function invalidateThemeImport() {
-  themeImportRevision += 1;
+  themeImportController?.abort();
+  themeImportController = null;
+  blogImportPending.value = false;
+  blogImportError.value = '';
+  clearTimeout(importSuccessTimeout);
+  importSucceeded.value = false;
 }
 
 function updateLocale(nextLocale) {
@@ -430,6 +447,18 @@ function randomizeTheme() {
   if (!fieldLocks.meta.displayName && !fieldLocks.meta.folderName) {
     folderNameEdited.value = false;
   }
+
+  randomHistory.value = appendRandomHistory(randomHistory.value, themeState);
+}
+
+function selectHistory(index) {
+  clearStatusMessages();
+  applyThemeState(randomHistory.value.entries[index]);
+  randomHistory.value.index = index;
+  folderNameEdited.value = inferFolderNameEdited(themeState.meta);
+  if (!themeState.meta.supportsDarkMode) {
+    themeMode.value = 'light';
+  }
 }
 
 function resizeControlsPane(event) {
@@ -555,7 +584,7 @@ async function importThemeFiles(event, readTheme, errorKey) {
 
   event.target.value = '';
 
-  return applyThemeImport(() => readTheme(files), errorKey);
+  return applyThemeImport(async () => ({ themeState: await readTheme(files) }), errorKey);
 }
 
 function importDroppedTheme(dataTransfer) {
@@ -563,27 +592,62 @@ function importDroppedTheme(dataTransfer) {
     return;
   }
 
-  return applyThemeImport(() => deserializeThemeDrop(dataTransfer), 'status.themeFilesInvalid');
+  return applyThemeImport(
+    async () => ({ themeState: await deserializeThemeDrop(dataTransfer) }),
+    'status.themeFilesInvalid'
+  );
 }
 
-async function applyThemeImport(readTheme, errorKey) {
+function clearBlogImport() {
+  if (blogImportPending.value || blogImportError.value || importSucceeded.value) {
+    invalidateThemeImport();
+  }
+}
+
+function importBlog(address) {
+  return applyThemeImport(async (signal) => {
+    const { importThemeUrl } = await import('../../theme/importUrl.js');
+    return importThemeUrl(address, undefined, signal);
+  });
+}
+
+async function applyThemeImport(readResult, fileErrorKey) {
   clearStatusMessages();
-  const importRevision = ++themeImportRevision;
+  invalidateThemeImport();
+  const controller = new AbortController();
+  themeImportController = controller;
+  blogImportPending.value = !fileErrorKey;
 
   try {
-    const nextThemeState = await readTheme();
+    const { themeState: importedTheme } = await readResult(controller.signal);
 
-    if (importRevision !== themeImportRevision) {
+    if (controller.signal.aborted) {
       return;
     }
 
-    applySharedThemeState(nextThemeState);
+    themeImportController = null;
+    applySharedThemeState(importedTheme);
     clearThemeUrlParam();
-  } catch {
-    if (importRevision === themeImportRevision) {
-      importErrorKey.value = errorKey;
+    randomHistory.value = appendRandomHistory(randomHistory.value, themeState, { branch: false });
+    importSucceeded.value = true;
+    importSuccessTimeout = setTimeout(() => {
+      importSucceeded.value = false;
+    }, 4000);
+  } catch (error) {
+    if (!controller.signal.aborted) {
+      themeImportController = null;
+      blogImportPending.value = false;
+      if (fileErrorKey) {
+        importErrorKey.value = fileErrorKey;
+      } else {
+        blogImportError.value = `blogImport.${error.code || 'pageUnavailable'}`;
+      }
     }
   }
+}
+
+function focusInvalidField() {
+  document.getElementById(`metadata-${firstInvalidField.value}`)?.focus();
 }
 
 function downloadThemeZip() {
@@ -624,6 +688,11 @@ onMounted(() => {
   window.addEventListener('pagehide', saveCurrentSession);
   document.addEventListener('visibilitychange', handleVisibilityChange);
 
+  const session = loadSession();
+  if (session) {
+    randomHistory.value = session.randomHistory;
+  }
+
   const themeParam = new URLSearchParams(window.location.search).get(themeUrlParam);
 
   if (themeParam) {
@@ -637,8 +706,6 @@ onMounted(() => {
       showShareFeedback('status.themeLinkInvalid', 'danger');
     }
   }
-
-  const session = loadSession();
 
   if (session) {
     applyThemeState(session.themeState);
@@ -666,7 +733,7 @@ onUnmounted(() => {
 });
 
 watch(
-  [themeState, fieldLocks, controlsPaneWidth, folderNameEdited, themeMode, shellAppearance],
+  [themeState, randomHistory, fieldLocks, controlsPaneWidth, folderNameEdited, themeMode, shellAppearance],
   () => {
     clearTimeout(sessionSaveTimeout);
     sessionSaveTimeout = setTimeout(saveCurrentSession, sessionSaveDelay);
@@ -754,6 +821,7 @@ watch(effectiveShellAppearance, setDocumentColorScheme, { immediate: true });
             </Button>
           </div>
           <section class="app__controls-section">
+            <RandomHistory :history="randomHistory" :matches-current="matchesHistory" @select="selectHistory" />
             <PresetSelector
               :import-error="importErrorKey ? t(importErrorKey) : ''"
               :presets="themePresets"
@@ -761,7 +829,19 @@ watch(effectiveShellAppearance, setDocumentColorScheme, { immediate: true });
               @apply-preset="applyPreset"
               @import-files="openThemeJsonImport"
               @drop-theme="importDroppedTheme"
-            />
+            >
+              <template #blog-import>
+                <BlogImport
+                  :pending="blogImportPending"
+                  :error="blogImportError"
+                  @invalidate="clearBlogImport"
+                  @import="importBlog"
+                />
+                <span v-if="importSucceeded" class="hb-text hb-text_color_positive" role="status">
+                  {{ t('status.importDone') }}
+                </span>
+              </template>
+            </PresetSelector>
             <input
               ref="themeFilesInput"
               class="app__import-json-input"
@@ -827,8 +907,16 @@ watch(effectiveShellAppearance, setDocumentColorScheme, { immediate: true });
               </p>
             </div>
           </div>
-          <p v-if="!canDownloadTheme" class="download-error hb-text hb-text_typography_body-1">
-            {{ t('status.fixMetadata') }}
+          <p v-if="!canDownloadTheme" class="download-error hb-text hb-text_typography_body-1" role="status">
+            <a
+              v-if="firstInvalidField"
+              class="hb-link hb-link_underline"
+              :href="`#metadata-${firstInvalidField}`"
+              @click.prevent="focusInvalidField"
+            >
+              {{ t('status.fixField', { field: t(`controls.${firstInvalidField}`) }) }}
+            </a>
+            <template v-else>{{ t('status.invalidTheme') }}</template>
           </p>
         </footer>
       </aside>

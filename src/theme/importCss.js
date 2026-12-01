@@ -1,5 +1,7 @@
 import postcss from 'postcss';
+import { parseHexColor } from './color.js';
 import { THEME_VALUE_CONSTRAINTS } from './constraints.js';
+import { getThemeCssVariables } from './css.js';
 import { FONT_SOURCE_GOOGLE, FONT_SOURCE_PLAIN, FONT_SOURCE_SYSTEM, normalizeFontFamily } from './fonts.js';
 import { googleFontsCatalog } from './googleFontsCatalog.js';
 import { scalePixelSize } from './typography.js';
@@ -19,6 +21,8 @@ const paletteVariables = {
   '--inputBackgroundColor': 'inputBackground',
   '--inputTextColor': 'inputText',
 };
+
+const inputBackdropFields = { inputBackground: 'background', inputText: 'inputBackground' };
 
 const knownVariables = new Set([
   ...Object.keys(paletteVariables),
@@ -78,11 +82,17 @@ function parseColorChannel(value) {
     : null;
 }
 
-function isOpaqueAlpha(value) {
-  return value.endsWith('%') ? parseNumber(value.slice(0, -1)) === 100 : parseNumber(value) === 1;
+function blendChannels(channels, alpha, backdrop) {
+  if (alpha < 0 || alpha > 1 || (alpha < 1 && !backdrop)) return null;
+  if (alpha < 1) {
+    const { r, g, b } = parseHexColor(backdrop);
+    const background = [r, g, b];
+    channels = channels.map((channel, i) => Math.round(channel * alpha + background[i] * (1 - alpha)));
+  }
+  return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
 }
 
-export function parseThemeColor(value) {
+export function parseThemeColor(value, backdrop) {
   if (typeof value !== 'string') {
     return null;
   }
@@ -101,6 +111,13 @@ export function parseThemeColor(value) {
     return color;
   }
 
+  if (backdrop && color === 'transparent') return backdrop;
+  if (/^#(?:[\da-f]{4}|[\da-f]{8})$/.test(color)) {
+    const hex = color.length === 5 ? [...color.slice(1)].map((digit) => digit + digit).join('') : color.slice(1);
+    const [r, g, b, a] = hex.match(/../g).map((pair) => Number.parseInt(pair, 16));
+    return blendChannels([r, g, b], a / 255, backdrop);
+  }
+
   const rgb = /^rgba?\(([^()]*)\)$/.exec(color);
 
   if (!rgb) {
@@ -115,7 +132,6 @@ export function parseThemeColor(value) {
   if (
     (commaSyntax ? parts.length < 3 || parts.length > 4 : parts.length > 2) ||
     channels.length !== 3 ||
-    (alpha !== undefined && !isOpaqueAlpha(alpha)) ||
     (commaSyntax &&
       channels.some((channel) => channel.endsWith('%')) &&
       !channels.every((channel) => channel.endsWith('%')))
@@ -125,16 +141,18 @@ export function parseThemeColor(value) {
 
   const parsedChannels = channels.map(parseColorChannel);
 
-  return parsedChannels.every((channel) => channel !== null)
-    ? `#${parsedChannels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
-    : null;
+  if (parsedChannels.includes(null)) return null;
+  if (alpha === undefined) return blendChannels(parsedChannels, 1, backdrop);
+  const percent = alpha.endsWith('%');
+  const opacity = parseNumber(percent ? alpha.slice(0, -1) : alpha);
+  return opacity === null ? null : blendChannels(parsedChannels, percent ? opacity / 100 : opacity, backdrop);
 }
 
-function collectDeclarations(rule, declarations) {
+function collectDeclarations(rule, declarations, includeCustomProperties) {
   for (const node of rule.nodes) {
     if (
       node.type === 'decl' &&
-      knownVariables.has(node.prop) &&
+      (includeCustomProperties ? node.prop.startsWith('--') : knownVariables.has(node.prop)) &&
       (!declarations.has(node.prop) || node.important || !declarations.get(node.prop).important)
     ) {
       declarations.set(node.prop, { value: node.value.trim(), important: Boolean(node.important) });
@@ -142,21 +160,26 @@ function collectDeclarations(rule, declarations) {
   }
 }
 
-function resolveVariable(name, declarations, fallbackDeclarations = null, seen = new Set()) {
-  if (seen.has(name) || !knownVariables.has(name)) {
-    return null;
+function resolveVariable(name, declarations, fallbackDeclarations = null) {
+  const seen = new Set();
+
+  while (!seen.has(name)) {
+    if (!declarations.has(name)) {
+      if (!fallbackDeclarations) return null;
+      declarations = fallbackDeclarations;
+      fallbackDeclarations = null;
+      seen.clear();
+      continue;
+    }
+
+    seen.add(name);
+    const value = declarations.get(name).value;
+    const reference = /^var\(\s*(--[\w\u0080-\u{10ffff}-]+)\s*\)$/iu.exec(value);
+    if (!reference) return value;
+    name = reference[1];
   }
 
-  if (!declarations.has(name)) {
-    return fallbackDeclarations ? resolveVariable(name, fallbackDeclarations, null, seen) : null;
-  }
-
-  const value = declarations.get(name).value;
-  const reference = /^var\(\s*(--[\w-]+)\s*\)$/.exec(value);
-
-  return reference
-    ? resolveVariable(reference[1], declarations, fallbackDeclarations, new Set([...seen, name]))
-    : value;
+  return null;
 }
 
 function getImportedGoogleFamilies(root) {
@@ -195,7 +218,7 @@ function getImportedGoogleFamilies(root) {
   return families;
 }
 
-function applyFont(typography, prefix, variableName, declarations, importedFamilies) {
+function applyFont(typography, prefix, variableName, declarations, importedFamilies, urlImport) {
   if (!declarations.has(variableName)) {
     typography[`${prefix}FontSource`] = FONT_SOURCE_PLAIN;
     typography[`${prefix}FontFamily`] = '';
@@ -214,7 +237,7 @@ function applyFont(typography, prefix, variableName, declarations, importedFamil
     return true;
   }
 
-  const family = normalizeFontFamily(value, '');
+  const family = normalizeFontFamily(urlImport ? value.replace(/[\t\n\r\f]+/g, ' ') : value, '');
 
   if (!family) {
     return false;
@@ -257,23 +280,20 @@ function parseConstrainedValue(value, constraint) {
     : null;
 }
 
-function applyPalette(palette, declarations, fallbackDeclarations = null) {
-  let recognized = false;
-
+function applyPalette(palette, declarations, fallbackDeclarations, report, prefix, urlImport) {
+  const resolvedColors = {};
   for (const [variable, field] of Object.entries(paletteVariables)) {
-    if (!declarations.has(variable)) {
-      continue;
-    }
-
-    const color = parseThemeColor(resolveVariable(variable, declarations, fallbackDeclarations));
+    // Fields are composited in paint order: page, input background, then input text.
+    const backdrop = urlImport ? resolvedColors[inputBackdropFields[field]] : undefined;
+    if (!declarations.has(variable) && !(urlImport && fallbackDeclarations?.has(variable))) continue;
+    const color = parseThemeColor(resolveVariable(variable, declarations, fallbackDeclarations), backdrop);
 
     if (color !== null) {
+      resolvedColors[field] = color;
       palette[field] = color;
-      recognized = true;
     }
+    report(variable, declarations, color !== null, prefix);
   }
-
-  return recognized;
 }
 
 // False means no supported value was found. Successfully parsed CSS still
@@ -291,12 +311,14 @@ export function applyThemeCss(themeState, source) {
     return false;
   }
 
-  const lightDeclarations = new Map();
-  const darkDeclarations = new Map();
+  return applyStylesheets(themeState, [root], false).imported.length > 0;
+}
 
+function collectStylesheet(root, lightDeclarations, darkDeclarations, urlImport) {
+  let hasOtherRules = false;
   for (const node of root.nodes) {
     if (node.type === 'rule' && node.selector.trim() === ':root') {
-      collectDeclarations(node, lightDeclarations);
+      collectDeclarations(node, lightDeclarations, urlImport);
     } else if (
       node.type === 'atrule' &&
       node.name.toLowerCase() === 'media' &&
@@ -304,34 +326,94 @@ export function applyThemeCss(themeState, source) {
     ) {
       for (const rule of node.nodes ?? []) {
         if (rule.type === 'rule' && /^:root\s+\.e2-responds-to-dark-mode$/.test(rule.selector.trim())) {
-          collectDeclarations(rule, darkDeclarations);
+          collectDeclarations(rule, darkDeclarations, urlImport);
         }
       }
+    } else if (node.type === 'rule' || (node.type === 'atrule' && node.nodes && node.name !== 'font-face')) {
+      hasOtherRules = true;
+    }
+  }
+  return hasOtherRules;
+}
+
+function reportUnmappedVariables(themeState, declarations, imported, skipped) {
+  const generated = getThemeCssVariables(themeState);
+  const handled = new Set([...imported, ...skipped.map((item) => item.variable)]);
+  for (const variable of ['--noteTitleLineHeight', '--markedImageBorderColor']) {
+    if (!declarations.has(variable)) continue;
+    handled.add(variable);
+    const value = resolveVariable(variable, declarations) ?? declarations.get(variable).value;
+    if ((parseThemeColor(value) ?? value) !== generated[variable]) {
+      skipped.push({ kind: 'derived', variable, value: value.slice(0, 100), generated: generated[variable] });
+    }
+  }
+  if ([...declarations.keys()].some((variable) => !handled.has(variable))) {
+    skipped.push({ kind: 'otherVariables' });
+  }
+}
+
+function applyStylesheets(themeState, roots, urlImport) {
+  const lightDeclarations = new Map();
+  const darkDeclarations = new Map();
+  const importedFamilies = new Set();
+  const imported = [];
+  const skipped = [];
+  let otherRules = false;
+  let fontFace = false;
+
+  for (const root of roots) {
+    otherRules = collectStylesheet(root, lightDeclarations, darkDeclarations, urlImport) || otherRules;
+    for (const family of getImportedGoogleFamilies(root)) importedFamilies.add(family);
+    fontFace ||= root.nodes.some((node) => node.type === 'atrule' && node.name.toLowerCase() === 'font-face');
+  }
+
+  function report(variable, declarations, success, prefix = '') {
+    if (!declarations.has(variable)) return;
+    if (success) {
+      imported.push(prefix + variable);
+    } else if (urlImport) {
+      skipped.push({
+        kind: 'value',
+        variable: prefix + variable,
+        value: (resolveVariable(variable, declarations) ?? declarations.get(variable).value).slice(0, 100),
+      });
     }
   }
 
-  let recognized = applyPalette(themeState.palette, lightDeclarations);
-  recognized = applyPalette(themeState.darkPalette, darkDeclarations, lightDeclarations) || recognized;
-  const importedFamilies = getImportedGoogleFamilies(root);
-  recognized =
-    applyFont(themeState.typography, 'main', '--mainFontFamily', lightDeclarations, importedFamilies) || recognized;
-  recognized =
-    applyFont(themeState.typography, 'note', '--noteMainFontFamily', lightDeclarations, importedFamilies) || recognized;
+  applyPalette(themeState.palette, lightDeclarations, null, report, '', urlImport);
+  if (!urlImport || themeState.meta.supportsDarkMode) {
+    applyPalette(themeState.darkPalette, darkDeclarations, lightDeclarations, report, 'dark ', urlImport);
+  }
+  for (const [prefix, variable] of [
+    ['main', '--mainFontFamily'],
+    ['note', '--noteMainFontFamily'],
+  ]) {
+    report(
+      variable,
+      lightDeclarations,
+      applyFont(themeState.typography, prefix, variable, lightDeclarations, importedFamilies, urlImport)
+    );
+  }
 
   for (const [section, field, variable] of [
     ['typography', 'noteTextSize', '--noteTextFontSize'],
     ['typography', 'noteTextLineHeight', '--noteTextLineHeight'],
     ['layout', 'maxWidth', '--maxWidth'],
   ]) {
-    const value = parseConstrainedValue(
-      resolveVariable(variable, lightDeclarations),
-      THEME_VALUE_CONSTRAINTS[section][field]
-    );
+    let raw = resolveVariable(variable, lightDeclarations);
+    if (urlImport && field === 'noteTextLineHeight' && /^\+?(?:\d+(?:\.\d*)?|\.\d+)px$/i.test(raw)) {
+      const textSize = parseConstrainedValue(
+        resolveVariable('--noteTextFontSize', lightDeclarations),
+        THEME_VALUE_CONSTRAINTS.typography.noteTextSize
+      );
+      raw = textSize ? String(Number.parseFloat(raw) / Number.parseFloat(textSize)) : null;
+    }
+    const value = parseConstrainedValue(raw, THEME_VALUE_CONSTRAINTS[section][field]);
 
     if (value !== null) {
       themeState[section][field] = value;
-      recognized = true;
     }
+    report(variable, lightDeclarations, value !== null);
   }
 
   const leftMargin = parseConstrainedValue(
@@ -345,12 +427,21 @@ export function applyThemeCss(themeState, source) {
 
   if (leftMargin !== null && leftMargin === rightMargin) {
     themeState.layout.margins = leftMargin;
-    recognized = true;
+  }
+  for (const variable of ['--marginLeft', '--marginRight']) {
+    report(variable, lightDeclarations, leftMargin !== null && leftMargin === rightMargin);
   }
 
+  let titleApplied = false;
+  const hasTextSize =
+    !urlImport ||
+    parseConstrainedValue(
+      resolveVariable('--noteTextFontSize', lightDeclarations),
+      THEME_VALUE_CONSTRAINTS.typography.noteTextSize
+    ) !== null;
   const titleSize = resolveVariable('--noteTitleFontSize', lightDeclarations);
 
-  if (titleSize !== null && /^\+?(?:\d+(?:\.\d*)?|\.\d+)px$/i.test(titleSize)) {
+  if (hasTextSize && titleSize !== null && /^\+?(?:\d+(?:\.\d*)?|\.\d+)px$/i.test(titleSize)) {
     const titleScale = Number.parseFloat(titleSize) / Number.parseFloat(themeState.typography.noteTextSize);
     const scaleConstraint = THEME_VALUE_CONSTRAINTS.typography.titleScale;
 
@@ -358,10 +449,10 @@ export function applyThemeCss(themeState, source) {
       Number.parseFloat(scalePixelSize(themeState.typography.noteTextSize, themeState.typography.titleScale)) ===
       Number.parseFloat(titleSize)
     ) {
-      recognized = true;
+      titleApplied = true;
     } else if (titleScale >= scaleConstraint.min && titleScale <= scaleConstraint.max) {
       themeState.typography.titleScale = titleScale;
-      recognized = true;
+      titleApplied = true;
     } else {
       for (const boundary of [scaleConstraint.min, scaleConstraint.max]) {
         if (
@@ -369,12 +460,24 @@ export function applyThemeCss(themeState, source) {
           Number.parseFloat(titleSize)
         ) {
           themeState.typography.titleScale = boundary;
-          recognized = true;
+          titleApplied = true;
           break;
         }
       }
     }
   }
 
-  return recognized;
+  report('--noteTitleFontSize', lightDeclarations, titleApplied);
+  if (urlImport) reportUnmappedVariables(themeState, lightDeclarations, imported, skipped);
+  if (urlImport && fontFace) skipped.push({ kind: 'fontFace' });
+  if (urlImport && otherRules) skipped.push({ kind: 'rules' });
+  return { imported, skipped };
+}
+
+export function applyBlogStylesheets(themeState, sources) {
+  return applyStylesheets(
+    themeState,
+    sources.map((source) => postcss.parse(source)),
+    true
+  );
 }

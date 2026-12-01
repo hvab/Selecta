@@ -60,7 +60,7 @@ export function isAccentPairDistinguishable(colorA, colorB) {
   return !(hasLowContrast(colorA, colorB) && areAccentColorsConfusable(colorA, colorB));
 }
 
-export function getContrastWarnings(palette) {
+function getRandomPaletteWarnings(palette) {
   const warnings = [];
 
   if (hasLowContrast(palette.foreground, palette.background)) {
@@ -127,7 +127,21 @@ export function getContrastWarnings(palette) {
 }
 
 export function isPaletteContrastValid(palette) {
-  return getContrastWarnings(palette).length === 0;
+  return getRandomPaletteWarnings(palette).length === 0;
+}
+
+export function getContrastWarnings(palette) {
+  const warnings = getRandomPaletteWarnings(palette);
+
+  if (hasLowContrast(palette.link, palette.markedTextBackground)) {
+    addWarning(warnings, 'linkOnMarkedBackground', ['link', 'markedTextBackground']);
+  }
+
+  if (hasLowContrast(palette.headings, palette.markedTextBackground)) {
+    addWarning(warnings, 'headingOnMarkedBackground', ['headings', 'markedTextBackground']);
+  }
+
+  return warnings;
 }
 
 export function getContrastWarningsByField(palette) {

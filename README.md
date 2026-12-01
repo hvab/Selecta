@@ -18,13 +18,13 @@ The tool currently supports:
 
 - Aegea `plain` child themes with editable metadata, light/dark palettes, typography, and layout;
 - live English/Russian preview based on Aegea `11.5`, build `v4199`;
-- visual Aegea preset cards, animated Random generation, field/group locks, and contrast hints;
+- visual Aegea preset cards, Random with field/group locks and a local history of 50 results, and contrast hints;
 - inherited fonts, system font stacks, and a curated Google Fonts catalog;
 - independent interface settings and a narrow layout with fixed export actions;
-- local session restore, theme JSON import/export, folder/ZIP/CSS/PHP import, and share links;
+- local session restore, theme JSON import/export, folder/ZIP/CSS/PHP import, import from a blog URL, and share links;
 - ZIP export containing the theme folder, `theme-info.php`, `styles/main.css`, and `selecta.json`.
 
-The app runs entirely in the browser. Google Fonts require network access. The interface, generated output, and internal structure may still change.
+The editor and exporter run in the browser. A local PHP helper can read a public blog whose server restricts cross-origin requests. Google Fonts require network access. The interface, generated output, and internal structure may still change.
 
 ## Continuing work on a theme
 
@@ -47,6 +47,29 @@ CSS rules are ignored and are not included in the next export. The result is
 always a new child theme based on `plain`. PHP is never executed, and imported
 stylesheets are never loaded into the page. See [the import contract](./SPEC.md#111-импорт-папки-темы-и-zip)
 for the supported subset.
+
+### Import from a blog URL
+
+Open **Import from a blog URL**, enter the public HTTP or HTTPS address, and choose
+**Import settings**. Selecta reads the Aegea theme stylesheets in page order.
+After the green confirmation, the imported theme is available in **Theme history**. Choose its card to return to it after trying Random.
+You can edit the result, including the suggested theme and folder names, and download the ZIP.
+
+Sites that permit cross-origin reads work directly in the browser. If the blog redirects, use its final URL.
+For sites that restrict cross-origin reads or redirect their stylesheets, run these commands from the repository root in two terminals.
+The PHP command below uses Homebrew PHP 8.3 with curl:
+
+```sh
+npm start -- --host 127.0.0.1 --port 5184 --strictPort
+```
+
+```sh
+"$(brew --prefix php@8.3)/bin/php" -S 127.0.0.1:8787 -t local
+```
+
+Open [local Selecta](http://127.0.0.1:5184/Selecta/). The helper reads public blog pages
+and theme stylesheets across domains, including redirects. Vite forwards
+the editor's same-origin import requests to the loopback PHP process.
 
 ## Demo
 
