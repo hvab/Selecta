@@ -21,10 +21,10 @@ The tool currently supports:
 - visual Aegea preset cards, Random with field/group locks and a local history of 50 results, and contrast hints;
 - inherited fonts, system font stacks, and a curated Google Fonts catalog;
 - independent interface settings and a narrow layout with fixed export actions;
-- local session restore, theme JSON import/export, folder/ZIP/CSS/PHP import, import from a blog URL, and share links;
+- local session restore, theme JSON import/export, folder/ZIP/CSS/PHP import, and share links;
 - ZIP export containing the theme folder, `theme-info.php`, `styles/main.css`, and `selecta.json`.
 
-The editor and exporter run in the browser. A local PHP helper can read a public blog whose server restricts cross-origin requests. Google Fonts require network access. The interface, generated output, and internal structure may still change.
+The editor and exporter run in the browser. Google Fonts require network access. The interface, generated output, and internal structure may still change.
 
 ## Continuing work on a theme
 
@@ -48,15 +48,16 @@ always a new child theme based on `plain`. PHP is never executed, and imported
 stylesheets are never loaded into the page. See [the import contract](./SPEC.md#111-импорт-папки-темы-и-zip)
 for the supported subset.
 
-### Import from a blog URL
+### Import from a blog URL in local development
 
+Run Selecta locally with `npm start` to use this feature.
 Open **Import from a blog URL**, enter the public HTTP or HTTPS address, and choose
 **Import settings**. Selecta reads the Aegea theme stylesheets in page order.
 After the green confirmation, the imported theme is available in **Theme history**. Choose its card to return to it after trying Random.
 You can edit the result, including the suggested theme and folder names, and download the ZIP.
 
-Sites that permit cross-origin reads work directly in the browser. If the blog redirects, use its final URL.
-For sites that restrict cross-origin reads or redirect their stylesheets, run these commands from the repository root in two terminals.
+Sites that permit cross-origin reads work directly in the browser.
+For sites that restrict cross-origin reads or use redirects, run these commands from the repository root in two terminals.
 The PHP command below uses Homebrew PHP 8.3 with curl:
 
 ```sh

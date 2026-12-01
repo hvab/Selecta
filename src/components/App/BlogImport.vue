@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { importThemeUrl } from '../../theme/importUrl.js';
 import Button from '../../ui/Button/Button.vue';
 import Field from '../../ui/Field/Field.vue';
 import TextInput from '../../ui/TextInput/TextInput.vue';
@@ -16,6 +17,11 @@ const address = ref('');
 const form = ref(null);
 const helperCommand = '"$(brew --prefix php@8.3)/bin/php" -S 127.0.0.1:8787 -t local';
 
+function submitImport() {
+  const url = address.value.trim();
+  emit('import', (signal) => importThemeUrl(url, undefined, signal));
+}
+
 async function toggleForm() {
   open.value = !open.value;
   emit('invalidate');
@@ -30,7 +36,7 @@ async function toggleForm() {
   <Button view="outlined" :aria-expanded="open" aria-controls="blog-import" @click="toggleForm">
     {{ t('blogImport.open') }}
   </Button>
-  <form v-if="open" id="blog-import" ref="form" class="blog-import" @submit.prevent="emit('import', address.trim())">
+  <form v-if="open" id="blog-import" ref="form" class="blog-import" @submit.prevent="submitImport">
     <Field :label="t('blogImport.address')" label-for="blog-address">
       <TextInput
         id="blog-address"

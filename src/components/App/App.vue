@@ -1,9 +1,8 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ThemeControls from '../ThemeControls/ThemeControls.vue';
 import PresetSelector from '../PresetSelector/PresetSelector.vue';
-import BlogImport from './BlogImport.vue';
 import RandomHistory from '../RandomHistory/RandomHistory.vue';
 import AegeaPreview from '../AegeaPreview/AegeaPreview.vue';
 import Button from '../../ui/Button/Button.vue';
@@ -38,6 +37,7 @@ import { googleFontsCatalog } from '../../theme/googleFontsCatalog.js';
 import { constrainControlsPaneWidth, controlsPaneMinWidth } from '../../ui/panelLayout.js';
 import { usePanelLayout } from '../../ui/usePanelLayout.js';
 
+const BlogImport = import.meta.env?.DEV ? defineAsyncComponent(() => import('./BlogImport.vue')) : null;
 const { locale, t } = useI18n();
 const themeState = reactive(structuredClone(initialThemeState));
 const randomHistory = ref(createRandomHistory());
@@ -604,13 +604,6 @@ function clearBlogImport() {
   }
 }
 
-function importBlog(address) {
-  return applyThemeImport(async (signal) => {
-    const { importThemeUrl } = await import('../../theme/importUrl.js');
-    return importThemeUrl(address, undefined, signal);
-  });
-}
-
 async function applyThemeImport(readResult, fileErrorKey) {
   clearStatusMessages();
   invalidateThemeImport();
@@ -832,10 +825,11 @@ watch(effectiveShellAppearance, setDocumentColorScheme, { immediate: true });
             >
               <template #blog-import>
                 <BlogImport
+                  v-if="BlogImport"
                   :pending="blogImportPending"
                   :error="blogImportError"
                   @invalidate="clearBlogImport"
-                  @import="importBlog"
+                  @import="applyThemeImport"
                 />
                 <span v-if="importSucceeded" class="hb-text hb-text_color_positive" role="status">
                   {{ t('status.importDone') }}
