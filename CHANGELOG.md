@@ -11,10 +11,12 @@ The project follows semantic versioning where practical.
 - Local history of up to 50 imported or randomly generated themes, palette thumbnails and back/forward navigation.
 - Blog URL import with parent/child stylesheet resolution, a fixed set of Aegea theme variables, and an optional loopback PHP reader for sites with restricted CORS.
 - Contrast hints for links and linked search headings on highlighted backgrounds.
+- A short RU/EN installation hint below the download buttons, with more bottom clearance on mobile.
 
 ### Changed
 
 - The disabled ZIP feedback links to the first metadata field that needs attention.
+- Keep Reset and Random visible at the top while scrolling mobile controls and preview.
 
 ## 0.9.0 - 2026-10-20
 

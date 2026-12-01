@@ -238,6 +238,68 @@ The authoritative outcome and PR mapping are in [`audit/README.md`](../audit/REA
 - PR #2, #4, #6, #7 and #8 are merged; #1, #3 and #5 are closed duplicates.
   No open PR or GitHub Issue remained at closeout.
 
+## Latest iteration: installation hint below ZIP download (2026-10-22)
+
+- [x] Follow-up — Wrap only `/user/themes/` in semantic `code` using the
+      already imported hvab-blocks inline-code typography. Use an i18n component
+      slot for the path, without HTML in translations. Areas: App.vue/locales.
+      Verify the rendered markup and existing quality checks; no commit/push.
+
+The existing `hb-text_typography_code-inline-1` role was already imported.
+The path now renders through an `i18n-t` named slot as `code`, without raw HTML
+or `v-html`. Chrome at 320px confirmed the code element, monospace stack and
+unchanged single-line English hint height (16px), without document overflow.
+Lint, style lint, scoped formatting and build passed. Next step: owner visual
+acceptance; no dependency changes or commit/push.
+
+- [x] Step 1 — Add the owner's single-sentence RU/EN installation hint below
+      the export buttons, without a final period or renaming instructions.
+      Areas: App.vue, App.css and locales. Update SPEC and remove the superseded
+      backlog request; leave the generated theme contract unchanged.
+- [x] Step 2 — Reserve room for the taller fixed mobile footer, including
+      validation feedback. Check RU/EN narrow layouts, dark appearance and
+      desktop placement; run lint/style/format checks and a production build.
+      No commit/push.
+
+The hint is a centered secondary caption below the buttons on desktop and
+mobile. Both locales use `/user/themes/`, without `site`, a final period or
+renaming instructions. The old backlog request was superseded by this scope.
+Mobile page clearance reserves up to two caption lines plus their top gap.
+
+Chrome at 320px confirmed both translations fit one 16px line. In dark RU,
+the fixed footer is 73px high with 88px page clearance; with metadata feedback
+it is 113px with 132px clearance. Desktop placement below the buttons was also
+confirmed. Lint, style lint, scoped formatting and production build passed.
+Physical-device safe-area behavior remains unverified. Next small step: owner
+visual acceptance of the caption and bottom spacing; no commit/push.
+
+## Latest iteration: sticky mobile theme actions (2026-10-22)
+
+Owner requested persistent Reset/Random access while scrolling the mobile page,
+including the preview. This authorizes a focused narrow-layout check.
+
+- [x] Step 1 — Make the existing action row sticky at the top below the 43rem
+      breakpoint, with an opaque shell surface and safe-area padding. Let its
+      containing layout span controls and preview; preserve desktop behavior.
+      Area: App.css. Check against SPEC and keep theme/export state unchanged.
+- [x] Step 2 — Check scrolling through controls and preview, repeated Random,
+      Reset dialog layering and the desktop boundary. Run style/format checks
+      and a production build; record results and update SPEC/UI architecture.
+      No commit/push or broader mobile/zoom acceptance.
+
+Reset/Random now stick at the viewport top on narrow screens. Mobile controls
+wrappers use `display: contents`, keeping the row inside the full workspace
+instead of ending its sticky range before the preview. Desktop rules and all
+Vue/theme/export behavior are unchanged.
+
+Chrome at 390px confirmed the row at top=0 while scrolling the preview and after
+two Random clicks. Reset opened above the row (modal layer 20 versus 1), and
+confirmation restored defaults. At 320px there was no document overflow and
+both buttons fit; at 700px the desktop grid, scroll container and static actions
+were retained. Style lint, scoped formatting and production build passed.
+Physical iOS/Safari and nonzero device safe-area insets were not verified.
+Next small step: owner visual acceptance on their phone; no commit/push.
+
 ## Latest iteration: mobile layout polish (2026-10-20)
 
 Owner explicitly requested mobile polish and supplied the narrow-layout screenshot;

@@ -60,6 +60,11 @@
   align-items: center;
 }
 
+.app__install-hint {
+  margin: var(--hb-gap-1) 0 0;
+  text-align: center;
+}
+
 .app__workspace {
   display: grid;
   grid-template-columns: var(--controls-pane-width, 26rem) 0.5rem minmax(0, 1fr);
@@ -213,16 +218,21 @@
 
 @media (max-width: 43rem) {
   .app {
+    --app-install-hint-space: calc(var(--hb-gap-1) + var(--hb-typography-caption-2-line) * 2);
+
     display: block;
     height: auto;
     min-height: 100vh;
-    padding-bottom: calc(var(--hb-size-control-height-l) + var(--hb-gap-2) * 2 + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(
+      var(--hb-size-control-height-l) + var(--hb-gap-2) * 2 + var(--app-install-hint-space) +
+        env(safe-area-inset-bottom, 0px)
+    );
     overflow: visible;
   }
 
   .app:has(.download-error) {
-    /* Leave room for the fixed actions and a two-line validation message. */
-    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+    /* Leave room for the fixed actions, installation hint and a two-line validation message. */
+    padding-bottom: calc(6rem + var(--app-install-hint-space) + env(safe-area-inset-bottom, 0px));
   }
 
   .app__workspace {
@@ -230,8 +240,7 @@
   }
 
   .app__controls-pane {
-    display: block;
-    width: 100%;
+    display: contents;
     container-type: normal;
   }
 
@@ -248,8 +257,22 @@
   }
 
   .app__controls-scroll {
-    padding: var(--hb-gap-2);
-    overflow-y: visible;
+    display: contents;
+  }
+
+  .app__theme-actions {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: calc(var(--hb-gap-2) + env(safe-area-inset-top, 0px)) var(--hb-gap-2) var(--hb-gap-2);
+    margin-bottom: 0;
+    background: var(--hb-color-base-background);
+    border-bottom: 1px solid var(--hb-color-line-generic);
+  }
+
+  .app__controls-section {
+    min-width: 0;
+    padding: 0 var(--hb-gap-2) var(--hb-gap-2);
   }
 
   .app__preview-pane {

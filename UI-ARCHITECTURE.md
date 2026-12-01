@@ -47,8 +47,17 @@ At 43rem and below, the workspace stacks controls and preview at full width;
 this breakpoint accounts for the combined minimum pane widths. Narrow fields
 keep the label above a shared input/addons row. Export actions stay fixed at
 the viewport bottom with safe-area padding, and the page reserves room for
-them, including validation messages. Wide preview content scrolls inside the
+them, including validation messages and the localized installation hint below
+the buttons. The hint also gives the download button more bottom clearance.
+Wide preview content scrolls inside the
 preview surface instead of widening the document.
+
+Reset/Random stick to the viewport top after their row reaches it, including
+while scrolling the preview. On narrow screens, the controls pane and its scroll
+wrapper use `display: contents` so the sticky row is constrained by the whole
+workspace. Its opaque shell surface includes top safe-area padding; floating
+menus and the Reset dialog retain their higher layers. Desktop scrolling stays
+unchanged.
 
 ## Styling principles
 

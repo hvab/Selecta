@@ -918,6 +918,15 @@ watch(effectiveShellAppearance, setDocumentColorScheme, { immediate: true });
             </a>
             <template v-else>{{ t('status.invalidTheme') }}</template>
           </p>
+          <i18n-t
+            keypath="status.themeInstallHint"
+            tag="p"
+            class="app__install-hint hb-text hb-text_typography_caption-2 hb-text_color_secondary"
+          >
+            <template #path>
+              <code class="hb-text hb-text_typography_code-inline-1">/user/themes/</code>
+            </template>
+          </i18n-t>
         </footer>
       </aside>
 

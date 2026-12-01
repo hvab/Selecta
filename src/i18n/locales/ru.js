@@ -67,6 +67,7 @@ export const ru = {
     themeJsonInvalid: 'JSON темы некорректен.',
     themeFilesInvalid: 'Не удалось импортировать тему из выбранных файлов.',
     themeImportHint: 'Выбери ZIP, JSON, CSS или PHP. Папку или файлы можно перетащить сюда.',
+    themeInstallHint: 'Архив распакуй и положи в папку {path}',
     themeLinkInvalid: 'Ссылка на тему некорректна; загружена сохраненная сессия.',
     fixField: 'Проверь поле «{field}», чтобы скачать ZIP.',
     invalidTheme: 'Проверь настройки темы, чтобы скачать ZIP.',

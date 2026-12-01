@@ -67,6 +67,7 @@ export const en = {
     themeJsonInvalid: 'Theme JSON is invalid.',
     themeFilesInvalid: 'Could not import a theme from the selected files.',
     themeImportHint: 'Choose ZIP, JSON, CSS or PHP. You can also drop a folder or files here.',
+    themeInstallHint: 'Unzip the archive and place it in {path}',
     themeLinkInvalid: 'Theme link is invalid; loaded saved session instead.',
     fixField: 'Check “{field}” to download the ZIP.',
     invalidTheme: 'Check theme settings to download the ZIP.',
