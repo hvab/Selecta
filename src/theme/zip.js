@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import { generateThemeCss } from './css.js';
+import { THEME_PATH_BY_FORMAT } from './filePaths.js';
 import { generateThemeInfo } from './themeInfo.js';
 import { serializeTheme } from './serialize.js';
 import { isValidThemeState, validateMetadata } from './validation.js';
@@ -13,10 +14,11 @@ export function getThemeZipEntries(themeState) {
     throw new Error('Invalid theme data for ZIP export.');
   }
 
+  const { folderName } = themeState.meta;
   return {
-    [`${themeState.meta.folderName}/selecta.json`]: serializeTheme(themeState),
-    [`${themeState.meta.folderName}/theme-info.php`]: generateThemeInfo(themeState),
-    [`${themeState.meta.folderName}/styles/main.css`]: generateThemeCss(themeState),
+    [`${folderName}/${THEME_PATH_BY_FORMAT.json}`]: serializeTheme(themeState),
+    [`${folderName}/${THEME_PATH_BY_FORMAT.php}`]: generateThemeInfo(themeState),
+    [`${folderName}/${THEME_PATH_BY_FORMAT.css}`]: generateThemeCss(themeState),
   };
 }
 

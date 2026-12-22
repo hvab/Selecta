@@ -17,6 +17,10 @@ The project follows semantic versioning where practical.
 - The disabled ZIP feedback links to the first metadata field that needs attention.
 - Keep Reset and Random visible at the top while scrolling mobile controls and preview.
 
+### Fixed
+
+- Prevent a child theme from using its parent's folder name. Selecta suggests `plain-child` for a theme named Plain and flags a manually entered `plain` before export.
+
 ## 0.9.0 - 2026-10-20
 
 ### Added

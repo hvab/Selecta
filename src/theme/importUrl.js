@@ -5,6 +5,7 @@ import { initialThemeState } from './model.js';
 import { isValidThemeState, validateMetadata } from './validation.js';
 
 const stylesheetPath = /\/(?:user|system)\/themes\/([^/]+)\/styles\/(?:[^/]+\/)*[^/]+\.css$/i;
+const bareDomain = /^[^./:?#@\\\s]+(?:\.[^./:?#@\\\s]+)+\.?(?::\d+)?(?=[/?#]|$)/;
 const maxBytes = 2 * 1024 * 1024;
 const maxStylesheets = 8;
 
@@ -179,7 +180,8 @@ async function loadResource(url, kind, signal) {
 }
 
 export async function importThemeUrl(address, load = loadResource, signal) {
-  const page = await load(publicUrl(address).href, 'page', signal);
+  const url = publicUrl(bareDomain.test(address) ? `https://${address}` : address);
+  const page = await load(url.href, 'page', signal);
   const source = publicUrl(page.url).href;
   const { stylesheets, supportsDarkMode } = discoverBlogStylesheets(page.text, source);
   const css = [];

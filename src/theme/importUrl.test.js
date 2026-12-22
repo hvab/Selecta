@@ -16,6 +16,23 @@ function fixture(html, sheets) {
   };
 }
 
+test('defaults bare domains to HTTPS and keeps the path, query and explicit HTTP scheme', async () => {
+  const load = fixture(`<link rel="stylesheet" href="${plain}">`, {
+    [new URL(plain, page)]: ':root { --linkColor: #123; }',
+  });
+
+  for (const [address, expected] of [
+    ['example.org', 'https://example.org/'],
+    ['example.org/blog/?id=1', 'https://example.org/blog/?id=1'],
+    ['http://example.org/blog/', 'http://example.org/blog/'],
+  ]) {
+    await importThemeUrl(address, (url, kind) => {
+      if (kind === 'page') assert.equal(url, expected);
+      return load(url, kind);
+    });
+  }
+});
+
 test('discovers the active theme chain in document order using the final page URL and first base', async () => {
   const html = `<base href="./assets/"><base href="https://other.org/">
     <script>const example = '<link rel="stylesheet" href="user/themes/script/styles/main.css">'</script>
@@ -89,6 +106,8 @@ test('rejects missing sources, unsupported values, malformed CSS and excessive s
   for (const url of [
     'javascript:void(0)',
     'ftp://example.org/',
+    '127.0.0.1',
+    'blog.local',
     'https://127.0.0.1/',
     'https://user@example.org/',
     'https://example.org:8123/',

@@ -1,30 +1,32 @@
 # Selecta
 
-Selecta is a small browser-based theme generator for the [Aegea](https://blogengine.ru) blog engine.
+[Open Selecta](https://hvab.github.io/Selecta/) to design a child theme for the [Aegea](https://blogengine.ru) blog engine. Choose a preset or try **Random**, adjust the settings and check the live preview.
 
-The project is an experiment in making Aegea theme customization more visual and convenient: change theme settings, preview the result, and prepare theme files for further use.
+Choose **Download theme ZIP**, unpack the archive and place the theme folder in `/user/themes/`. Select the theme in your blog settings. The folder name must differ from the parent name `plain`.
 
 ## Preview
 
 ![Selecta preview](./docs/selecta-preview.gif)
 
-Selecta is a work-in-progress tool for creating and testing visual themes for Aegea. It runs in the browser and is deployed as a static site with GitHub Pages.
+## Features
 
-## Status
-
-The latest release is [Selecta 0.9.0 — Import themes and explore a redesigned editor](https://github.com/hvab/Selecta/releases/tag/v0.9.0). It includes theme import, a redesigned editor and reliability fixes. See [`CHANGELOG.md`](./CHANGELOG.md#090---2026-10-20) for the full list of changes.
-
-The tool currently supports:
+The editor runs in your browser on GitHub Pages. Importing directly from a blog URL requires [local development](#import-from-a-blog-url-in-local-development).
 
 - Aegea `plain` child themes with editable metadata, light/dark palettes, typography, and layout;
 - live English/Russian preview based on Aegea `11.5`, build `v4199`;
-- visual Aegea preset cards, Random with field/group locks and a local history of 50 results, and contrast hints;
+- Aegea presets, Random with field and group locks, and contrast hints;
 - inherited fonts, system font stacks, and a curated Google Fonts catalog;
 - independent interface settings and a narrow layout with fixed export actions;
 - local session restore, theme JSON import/export, folder/ZIP/CSS/PHP import, and share links;
 - ZIP export containing the theme folder, `theme-info.php`, `styles/main.css`, and `selecta.json`.
 
-The editor and exporter run in the browser. Google Fonts require network access. The interface, generated output, and internal structure may still change.
+Google Fonts require network access. Selecta uses the fallback font stack if the selected font is unavailable.
+
+## Theme history and sharing
+
+**Theme history** keeps up to 50 random and imported themes in this browser. Use the arrows or select a palette to restore a theme. Choosing **Random** after going back replaces the later results. Importing a theme adds it to the end. Confirming **Reset to defaults** clears the history and locks.
+
+Choose **Copy link** to share the current settings or **Download JSON** to save them separately. A shared link opens the theme without adding a history entry. Your history, locks and editor preferences stay out of the link, JSON and ZIP.
 
 ## Continuing work on a theme
 
@@ -39,20 +41,26 @@ the theme files directly at the archive root. For folders and ZIPs, Selecta read
 `theme-info.php` and `styles/main.css`. Edits to those theme files take priority
 over the JSON snapshot; CSS takes priority for shared colors. A missing or
 invalid JSON snapshot does not prevent importing supported PHP/CSS settings.
-Individual CSS/PHP files follow the same precedence; their names may differ.
-Their export folder name comes from the JSON snapshot or Selecta defaults.
+
+Individual CSS and PHP files can have any name and follow the same precedence.
+Selecta takes the folder name from the JSON snapshot or uses the default.
+Folders, archives and CSS/PHP selections must provide at least one recognized
+PHP or CSS setting. Dark CSS alone does not enable dark mode. That setting
+comes from PHP or the snapshot and can be changed in the editor.
 
 Only settings supported by Selecta are imported. Other files, templates and
 CSS rules are ignored and are not included in the next export. The result is
-always a new child theme based on `plain`. PHP is never executed, and imported
-stylesheets are never loaded into the page. See [the import contract](./SPEC.md#111-импорт-папки-темы-и-zip)
+always a new child theme based on `plain`. Selecta treats imported files as data.
+It never executes imported PHP or loads imported stylesheets into the page.
+See [the import contract](./SPEC.md#111-импорт-папки-темы-и-zip)
 for the supported subset.
 
 ### Import from a blog URL in local development
 
 Run Selecta locally with `npm start` to use this feature.
 Open **Import from a blog URL**, enter the public HTTP or HTTPS address, and choose
-**Import settings**. Selecta reads the Aegea theme stylesheets in page order.
+**Import settings**. You can enter a domain such as `example.org` or `example.org/blog/` to use HTTPS.
+Selecta reads the Aegea theme stylesheets in page order.
 After the green confirmation, the imported theme is available in **Theme history**. Choose its card to return to it after trying Random.
 You can edit the result, including the suggested theme and folder names, and download the ZIP.
 
@@ -72,15 +80,10 @@ Open [local Selecta](http://127.0.0.1:5184/Selecta/). The helper reads public bl
 and theme stylesheets across domains, including redirects. Vite forwards
 the editor's same-origin import requests to the loopback PHP process.
 
-## Demo
-
-[Open Selecta](https://hvab.github.io/Selecta/)
-
 ## Project documentation
 
 - [`SPEC.md`](./SPEC.md): current product scope and theme contract.
-- [`.project/PROGRESS.md`](./.project/PROGRESS.md): current status and next step.
-- [`audit/README.md`](./audit/README.md): audit closeout, merged fixes, and remaining optional work.
+- [`.project/IDEAS.md`](./.project/IDEAS.md): open ideas for future work.
 - [`PREVIEW-BASELINE.md`](./PREVIEW-BASELINE.md): Aegea target, preview coverage, and acceptance limits.
 - [`UI-ARCHITECTURE.md`](./UI-ARCHITECTURE.md): preview and editor responsibilities.
 - [`RELEASE.md`](./RELEASE.md): checks and release workflow.
@@ -111,21 +114,7 @@ npm run preview
 
 ## Releases
 
-Released changes are tracked in [`CHANGELOG.md`](./CHANGELOG.md).
-
-## Project Flow
-
-The `main` branch is used for active development and GitHub Pages deployment.
-
-For changes, use short-lived branches:
-
-```text
-feature/theme-export
-fix/pages-build
-docs/readme
-```
-
-After merging into `main`, GitHub Actions builds the project and deploys it to GitHub Pages.
+See the [latest release](https://github.com/hvab/Selecta/releases/latest) and [changelog](./CHANGELOG.md). GitHub Pages deploys from `main` and can include changes listed under `Unreleased`. See [RELEASE.md](./RELEASE.md) for checks and publication steps.
 
 ## License
 

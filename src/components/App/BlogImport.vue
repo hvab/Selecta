@@ -41,8 +41,11 @@ async function toggleForm() {
       <TextInput
         id="blog-address"
         :value="address"
-        type="url"
-        placeholder="https://"
+        inputmode="url"
+        autocomplete="url"
+        autocapitalize="none"
+        spellcheck="false"
+        placeholder="example.org"
         required
         @input="
           address = $event.target.value;

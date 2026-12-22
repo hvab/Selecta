@@ -1,7 +1,7 @@
 import { strFromU8, Unzip, UnzipInflate, unzipSync } from 'fflate';
+import { THEME_FILE_PATHS, THEME_PATH_BY_FORMAT } from './filePaths.js';
 import { deserializeThemeFolder } from './importFolder.js';
 
-const supportedPaths = new Set(['selecta.json', 'theme-info.php', 'styles/main.css']);
 const maxArchiveSize = 32 * 1024 * 1024;
 const maxThemeFileSize = 1024 * 1024;
 const maxArchiveEntries = 4096;
@@ -19,12 +19,13 @@ function getThemePath(name) {
     return null;
   }
 
-  if (supportedPaths.has(name)) {
+  if (THEME_FILE_PATHS.includes(name)) {
     return { folder: '', path: name };
   }
 
-  if (supportedPaths.has(parts.slice(1).join('/'))) {
-    return { folder: parts[0], path: parts.slice(1).join('/') };
+  const path = parts.slice(1).join('/');
+  if (THEME_FILE_PATHS.includes(path)) {
+    return { folder: parts[0], path };
   }
 
   return null;
@@ -61,7 +62,9 @@ function findThemeFiles(data) {
     },
   });
 
-  const themes = [...folders].filter(([, files]) => files.has('theme-info.php') || files.has('styles/main.css'));
+  const themes = [...folders].filter(
+    ([, files]) => files.has(THEME_PATH_BY_FORMAT.php) || files.has(THEME_PATH_BY_FORMAT.css)
+  );
 
   if (themes.length !== 1) {
     throw new Error('Select a ZIP containing one theme.');

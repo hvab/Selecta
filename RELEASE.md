@@ -1,23 +1,8 @@
 # Release Flow
 
-Selecta uses a simple trunk-based flow.
+GitHub Pages deploys the current site from `main`. Versioned releases are cut separately from the same branch. Keep pending user-facing changes under `Unreleased` in [CHANGELOG.md](./CHANGELOG.md).
 
-## Branches
-
-`main` is the stable development branch. GitHub Pages is deployed from `main`.
-
-Use short-lived branches for changes:
-
-```text
-feature/theme-export
-feature/color-controls
-fix/pages-build
-docs/release-flow
-```
-
-`develop` is a legacy branch and is not the source of the current deployed app. Do not use it as a release baseline or create a permanent integration branch.
-
-## Daily Work
+## Daily work
 
 1. Create a short-lived branch from `main`.
 2. Make a focused change.
@@ -25,9 +10,9 @@ docs/release-flow
 4. Open a pull request into `main`.
 5. Merge into `main` when the diff is reviewed.
 
-After merge, GitHub Pages deploys the current app from `main`. CI and Pages are separate workflows; a successful deployment does not prove that the quality checks passed.
+CI and Pages run independently on pushes to `main`. Check both workflows for the same commit.
 
-Branch creation, commits, pushes, merges, and tags require the owner's explicit instruction. This workflow describes authorized release work; it does not grant that authorization.
+Branch creation, staging, commits, pushes, merges, tags and publication require explicit instructions from the owner.
 
 ## Local Checks
 
@@ -44,48 +29,15 @@ npm run build
 
 CI runs all five commands on pull requests to `main` and pushes to `main`.
 
-## Versions
+For the desktop check, ask the owner to import a theme, lock a field, try Random and return to the imported card. Reload, download JSON and ZIP, then reopen the ZIP. The locked value should survive Random, the restored settings should survive reload and reimport, and the blog URL form should appear only in development.
 
-Use semantic versioning where practical:
+## Release checklist
 
-```text
-0.1.0 - first usable public version
-0.2.0 - new user-facing functionality
-0.2.1 - fixes without new feature scope
-```
-
-Public releases are cut from `main`.
-
-Merged fixes can remain under `Unreleased` until the owner requests a versioned release. Completing an audit or deploying `main` does not create a new public version.
-
-## Release Checklist
-
-For each public release:
-
-1. Make sure `main` contains only reviewed, releasable changes.
-2. Move completed items from `CHANGELOG.md` `Unreleased` into a new version section.
-3. Run the local checks.
-4. Make sure the working tree is clean.
-5. Bump the package version.
-6. Create the git tag for the same version.
-7. Push `main` and tags.
-8. Check that both CI and GitHub Pages complete successfully for the release commit on `main`.
-9. For theme-contract or preview changes, record the relevant Aegea installation/preview acceptance and its limits in `PREVIEW-BASELINE.md` or the linked audit closeout.
-
-Example:
-
-```bash
-npm version patch
-git push origin main --follow-tags
-```
-
-Use `npm version minor` for a feature release and `npm version patch` for a fix release.
-With `npm version`, steps 5 and 6 happen together: it updates `package.json` and `package-lock.json`, creates a version commit, and creates a `vX.Y.Z` tag.
-
-Tags document public versions. GitHub Pages still deploys from `main`.
-
-## Later
-
-Add these only when they start paying for themselves:
-
-- GitHub Release notes copied from `CHANGELOG.md` for tagged public releases.
+1. Confirm the target version and compare `main` with the latest release tag. Use a minor increment for features and a patch increment for fixes.
+2. Review the changes in `Unreleased`. Move the included items into a section for the new version with the release date.
+3. For changes to the exported theme or preview, check installation in Aegea and compare the result with the preview. Keep the supported version and known limitations in [PREVIEW-BASELINE.md](./PREVIEW-BASELINE.md).
+4. Run the local checks above and review the desktop check results. Verify that `dist/index.html` exists and the Pages artifact contains only the built site. Keep the PHP helper and project sources out of the artifact.
+5. Commit the approved documentation changes and confirm that `main` is clean.
+6. Run `npm version minor` or `npm version patch` for the agreed increment. This updates `package.json` and `package-lock.json`, commits the version and creates the `vX.Y.Z` tag. Verify that both package versions match the tag and that it points to the release commit.
+7. Push `main` and the specific release tag to `origin`. Verify the remote commit and tag, then check CI and Pages for that commit.
+8. When a GitHub Release is requested, publish it from the verified tag using the corresponding changelog section. Confirm the published version on GitHub.

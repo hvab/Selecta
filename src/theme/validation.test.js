@@ -7,6 +7,13 @@ test('accepts valid theme metadata', () => {
   assert.deepEqual(validateMetadata(initialThemeState.meta), {});
 });
 
+test('reserves the parent folder name for plain', () => {
+  assert.deepEqual(validateMetadata({ ...initialThemeState.meta, folderName: 'plain' }), {
+    folderName: 'folderNameMatchesParent',
+  });
+  assert.deepEqual(validateMetadata({ ...initialThemeState.meta, folderName: 'plain-child' }), {});
+});
+
 test('requires display name and folder name', () => {
   assert.deepEqual(
     validateMetadata({

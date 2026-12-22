@@ -1,3 +1,4 @@
+import { THEME_FILE_PATHS } from './filePaths.js';
 import { deserializeThemeFiles } from './importFiles.js';
 import { deserializeThemeFolder } from './importFolder.js';
 
@@ -35,9 +36,7 @@ export async function deserializeThemeDrop(dataTransfer) {
       throw new Error('Drop one theme folder or theme files.');
     }
 
-    const files = await Promise.all(
-      ['selecta.json', 'theme-info.php', 'styles/main.css'].map((path) => getFolderFile(directories[0].entry, path))
-    );
+    const files = await Promise.all(THEME_FILE_PATHS.map((path) => getFolderFile(directories[0].entry, path)));
 
     return deserializeThemeFolder(files.filter(Boolean));
   }

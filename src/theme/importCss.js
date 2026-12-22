@@ -337,10 +337,11 @@ function collectStylesheet(root, lightDeclarations, darkDeclarations, urlImport)
 }
 
 function reportUnmappedVariables(themeState, declarations, imported, skipped) {
-  const generated = getThemeCssVariables(themeState);
+  let generated;
   const handled = new Set([...imported, ...skipped.map((item) => item.variable)]);
   for (const variable of ['--noteTitleLineHeight', '--markedImageBorderColor']) {
     if (!declarations.has(variable)) continue;
+    generated ??= getThemeCssVariables(themeState);
     handled.add(variable);
     const value = resolveVariable(variable, declarations) ?? declarations.get(variable).value;
     if ((parseThemeColor(value) ?? value) !== generated[variable]) {
@@ -364,7 +365,9 @@ function applyStylesheets(themeState, roots, urlImport) {
   for (const root of roots) {
     otherRules = collectStylesheet(root, lightDeclarations, darkDeclarations, urlImport) || otherRules;
     for (const family of getImportedGoogleFamilies(root)) importedFamilies.add(family);
-    fontFace ||= root.nodes.some((node) => node.type === 'atrule' && node.name.toLowerCase() === 'font-face');
+    if (urlImport) {
+      fontFace ||= root.nodes.some((node) => node.type === 'atrule' && node.name.toLowerCase() === 'font-face');
+    }
   }
 
   function report(variable, declarations, success, prefix = '') {
@@ -468,9 +471,11 @@ function applyStylesheets(themeState, roots, urlImport) {
   }
 
   report('--noteTitleFontSize', lightDeclarations, titleApplied);
-  if (urlImport) reportUnmappedVariables(themeState, lightDeclarations, imported, skipped);
-  if (urlImport && fontFace) skipped.push({ kind: 'fontFace' });
-  if (urlImport && otherRules) skipped.push({ kind: 'rules' });
+  if (urlImport) {
+    reportUnmappedVariables(themeState, lightDeclarations, imported, skipped);
+    if (fontFace) skipped.push({ kind: 'fontFace' });
+    if (otherRules) skipped.push({ kind: 'rules' });
+  }
   return { imported, skipped };
 }
 

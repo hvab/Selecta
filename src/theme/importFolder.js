@@ -1,3 +1,4 @@
+import { THEME_FILE_PATHS, THEME_PATH_BY_FORMAT } from './filePaths.js';
 import { applyThemeCss, parseThemeColor } from './importCss.js';
 import { parseThemeInfo } from './importPhp.js';
 import { suggestFolderName } from './metadata.js';
@@ -19,7 +20,7 @@ function getFolderFiles(files) {
     folderName = root;
     const relativePath = parts.join('/');
 
-    if (['selecta.json', 'theme-info.php', 'styles/main.css'].includes(relativePath)) {
+    if (THEME_FILE_PATHS.includes(relativePath)) {
       if (selectedFiles.has(relativePath)) {
         throw new Error('Duplicate theme file.');
       }
@@ -98,9 +99,9 @@ function applyThemeInfo(themeState, source) {
 
 export async function deserializeThemeSources(selectedFiles, folderName) {
   const [themeState, php, css] = await Promise.all([
-    readOptionalJson(selectedFiles.get('selecta.json')),
-    selectedFiles.get('theme-info.php')?.text(),
-    selectedFiles.get('styles/main.css')?.text(),
+    readOptionalJson(selectedFiles.get(THEME_PATH_BY_FORMAT.json)),
+    selectedFiles.get(THEME_PATH_BY_FORMAT.php)?.text(),
+    selectedFiles.get(THEME_PATH_BY_FORMAT.css)?.text(),
   ]);
   const phpApplied = typeof php === 'string' && applyThemeInfo(themeState, php);
   const cssApplied = typeof css === 'string' && applyThemeCss(themeState, css);

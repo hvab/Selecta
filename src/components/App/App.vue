@@ -538,6 +538,18 @@ async function copyThemeLink() {
   }
 }
 
+function downloadFile(fileName, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = fileName;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function downloadThemeJson() {
   clearStatusMessages();
 
@@ -545,16 +557,7 @@ function downloadThemeJson() {
     return;
   }
 
-  const blob = new Blob([serializeTheme(themeState)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-
-  link.href = url;
-  link.download = getThemeJsonFileName(themeState);
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadFile(getThemeJsonFileName(themeState), serializeTheme(themeState), 'application/json');
 }
 
 function openThemeJsonImport() {
@@ -648,16 +651,7 @@ function downloadThemeZip() {
     return;
   }
 
-  const blob = new Blob([generateThemeZip(themeState)], { type: 'application/zip' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-
-  link.href = url;
-  link.download = getThemeZipFileName(themeState);
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadFile(getThemeZipFileName(themeState), generateThemeZip(themeState), 'application/zip');
 }
 
 function getPreferredShellAppearance() {

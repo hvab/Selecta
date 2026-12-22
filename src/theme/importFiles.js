@@ -1,12 +1,7 @@
+import { THEME_PATH_BY_FORMAT } from './filePaths.js';
 import { deserializeThemeSources } from './importFolder.js';
 import { deserializeThemeZip } from './importZip.js';
 import { deserializeThemeFile } from './serialize.js';
-
-const sourcePaths = {
-  json: 'selecta.json',
-  css: 'styles/main.css',
-  php: 'theme-info.php',
-};
 
 export async function deserializeThemeFiles(files) {
   const formats = new Map();
@@ -37,5 +32,5 @@ export async function deserializeThemeFiles(files) {
     return deserializeThemeFile(formats.get('json'));
   }
 
-  return deserializeThemeSources(new Map([...formats].map(([format, file]) => [sourcePaths[format], file])));
+  return deserializeThemeSources(new Map([...formats].map(([format, file]) => [THEME_PATH_BY_FORMAT[format], file])));
 }

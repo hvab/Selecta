@@ -8,6 +8,7 @@ test('normalizes folder name from user input', () => {
 
 test('suggests folder name from display name', () => {
   assert.equal(suggestFolderName('My Theme'), 'my-theme');
+  assert.equal(suggestFolderName('Plain'), 'plain-child');
   assert.equal(suggestFolderName("O'Neil's Theme"), 'oneils-theme');
   assert.equal(suggestFolderName(' Café Selecta 2026 '), 'cafe-selecta-2026');
 });
