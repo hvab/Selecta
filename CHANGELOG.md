@@ -6,16 +6,19 @@ The project follows semantic versioning where practical.
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-27
+
 ### Added
 
-- Local history of up to 50 imported or randomly generated themes, palette thumbnails and back/forward navigation.
+- Browse up to 50 imported or randomly generated themes with palette thumbnails and back/forward navigation. The editor restores the history and current position after a reload.
+- A short confirmation appears after a successful theme import.
 - Contrast hints for links and linked search headings on highlighted backgrounds.
 - A short RU/EN installation hint below the download buttons, with more bottom clearance on mobile.
 
 ### Changed
 
-- The disabled ZIP feedback links to the first metadata field that needs attention.
-- Keep Reset and Random visible at the top while scrolling mobile controls and preview.
+- When ZIP download is disabled, a link takes you to the first metadata field that needs attention.
+- Reset and Random stay visible while scrolling the controls and preview on narrow screens.
 
 ### Fixed
 
